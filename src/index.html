@@ -3,23 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{page title goes here}</title>
+    <title>A Game For The Donkey</title>
     <link rel="stylesheet" href="./style.css"></link>
 </head>
 <body>
     <div class="container">
         <div id="mainView">
             <div class="header">
-                <div class="heart-icon">❤️</div>
-                <h1>{place holder title}</h1>
-                <p class="subtitle">A letter for each day I'm away ❤️</p>
+                <div class="heart-icon">😎</div>
+                <h1>The Trojan's Challenge</h1>
+                <p class="subtitle">A wordle for each day when u are busy with exams </p>
                 <div class="day-counter" id="dayCounter"></div>
             </div>
 
             <div class="envelopes" id="envelopes"></div>
 
             <div class="footer-quote">
-                "Distance means so little when someone means so much" 💕
+                "Distance means so little when someone means so much" 
             </div>
         </div>
 
@@ -28,8 +28,9 @@
                 <div class="game-content">
                     <div class="game-header">
                         <h2>Unlock Day <span id="gameDay"></span></h2>
-                        <p class="game-instructions">Guess the 5-letter word to unlock your love letter!</p>
-                        <div class="hint-section" id="hintSection"></div>
+                        <p class="game-instructions">Guess the 5-letter word to unlock your secret message</p>
+                        <button class="hint-btn" id="hintBtn" onclick="toggleHint()">💡 Show Hint</button>
+                        <div class="hint-section hidden" id="hintSection"></div>
                     </div>
 
                     <div id="guessesContainer"></div>
@@ -40,7 +41,7 @@
                     <div class="message" id="gameMessage"></div>
 
                     <div class="game-back-btn">
-                        <button class="back-btn" onclick="closeGame()">Back to letters</button>
+                        <button class="back-btn" onclick="closeGame()">Back to homepage</button>
                     </div>
                 </div>
             </div>
@@ -59,7 +60,7 @@
                     
                     <div class="letter-text" id="letterText"></div>
 
-                    <div class="letter-heart">❤️</div>
+                    <div class="letter-heart">😎</div>
                 </div>
             </div>
 

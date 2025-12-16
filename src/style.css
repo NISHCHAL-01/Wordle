@@ -366,6 +366,25 @@
             color: #ef4444;
         }
 
+        .hint-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+            margin-top: 15px;
+        }
+
+        .hint-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+        }
+
         .hint-section {
             text-align: center;
             margin-top: 20px;
@@ -373,6 +392,11 @@
             background: #fef3c7;
             border-radius: 10px;
             color: #92400e;
+            transition: all 0.3s ease;
+        }
+
+        .hint-section.hidden {
+            display: none;
         }
 
         .game-back-btn {

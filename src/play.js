@@ -7,12 +7,43 @@ let START_DATE = new Date('2025-12-03');
 let currentDay = 1;
 let selectedLetter = null;
 let unlockedLetters = {};
+let attemptsByDay = {};
+let solvedDays = {};
 let currentGuess = '';
 let attempts = 0;
 let maxAttempts = 6;
 let guesses = [];
 let keyboardState = {};
 let currentPuzzle = null;
+let gameLocked = false;
+
+const STORAGE_KEY = 'wordleState';
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        unlockedLetters = parsed.unlockedLetters || {};
+        attemptsByDay = parsed.attemptsByDay || {};
+        solvedDays = parsed.solvedDays || {};
+    } catch (e) {
+        console.warn('Could not load state', e);
+    }
+}
+
+function saveState() {
+    try {
+        const payload = {
+            unlockedLetters,
+            attemptsByDay,
+            solvedDays
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {
+        console.warn('Could not save state', e);
+    }
+}
 
 let keyboard = [
     ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -37,12 +68,14 @@ function renderEnvelopes() {
 
     letters.forEach(function(letter) {
         let isAvailable = letter.day <= currentDay;
-        let isLetterUnlocked = unlockedLetters[letter.day];
+        let isLetterUnlocked = unlockedLetters[letter.day] || solvedDays[letter.day];
+        let attemptsUsed = attemptsByDay[letter.day] || 0;
+        let isOutOfAttempts = attemptsUsed >= maxAttempts && !isLetterUnlocked;
         
         let envelope = document.createElement('div');
         envelope.className = 'envelope ' + (isLetterUnlocked ? 'unlocked ' + letter.color : 'locked');
         
-        if (isAvailable && !isLetterUnlocked) {
+        if (isAvailable && !isLetterUnlocked && !isOutOfAttempts) {
             envelope.onclick = function() {
                 startGame(letter);
             };
@@ -51,10 +84,13 @@ function renderEnvelopes() {
             envelope.onclick = function() {
                 openLetter(letter);
             };
+        } else if (isOutOfAttempts) {
+            envelope.style.cursor = 'not-allowed';
+            envelope.style.opacity = '0.7';
         }
 
-        let icon = isLetterUnlocked ? '✉️' : (isAvailable ? '🎮' : '🔒');
-        let subtitle = isLetterUnlocked ? 'Click to read' : (isAvailable ? 'Play to unlock' : 'Available on day ' + letter.day);
+        let icon = isLetterUnlocked ? '✉️' : (isOutOfAttempts ? '❌' : (isAvailable ? '🎮' : '🔒'));
+        let subtitle = isLetterUnlocked ? 'Click to read' : (isOutOfAttempts ? 'No attempts left' : (isAvailable ? 'Play to unlock' : 'Available on day ' + letter.day));
 
         envelope.innerHTML = '<div class="envelope-left"><div class="envelope-icon">' + 
             icon + 
@@ -74,16 +110,30 @@ function startGame(letter) {
     selectedLetter = letter;
     currentPuzzle = wordPuzzles[letter.day];
     currentGuess = '';
-    attempts = 0;
+    attempts = attemptsByDay[letter.day] || 0;
     guesses = [];
     keyboardState = {};
+    gameLocked = false;
     
     document.getElementById('gameDay').textContent = letter.day;
     document.getElementById('hintSection').textContent = currentPuzzle.hint;
+    document.getElementById('hintSection').classList.add('hidden');
+    document.getElementById('hintBtn').textContent = '💡 Show Hint';
     document.getElementById('gameCard').className = 'game-card ' + letter.color;
-    document.getElementById('attemptCount').textContent = '0';
-    document.getElementById('gameMessage').textContent = '';
-    document.getElementById('gameMessage').className = 'message';
+    document.getElementById('attemptCount').textContent = attempts;
+    let msg = document.getElementById('gameMessage');
+    msg.textContent = '';
+    msg.className = 'message';
+
+    if (solvedDays[letter.day]) {
+        gameLocked = true;
+        msg.textContent = 'Already solved for today!';
+        msg.classList.add('success');
+    } else if (attempts >= maxAttempts) {
+        gameLocked = true;
+        msg.textContent = 'No attempts left today. Come back tomorrow.';
+        msg.classList.add('error');
+    }
     
     renderKeyboard();
     renderGuesses();
@@ -104,7 +154,14 @@ function renderKeyboard() {
             let keyBtn = document.createElement('button');
             keyBtn.className = 'key' + (key.length > 1 ? ' wide' : '');
             keyBtn.textContent = key;
-            keyBtn.onclick = function() { handleKeyPress(key); };
+            
+            if (gameLocked) {
+                keyBtn.disabled = true;
+                keyBtn.style.opacity = '0.5';
+                keyBtn.style.cursor = 'not-allowed';
+            } else {
+                keyBtn.onclick = function() { handleKeyPress(key); };
+            }
             
             if (keyboardState[key]) {
                 keyBtn.classList.add(keyboardState[key]);
@@ -145,7 +202,7 @@ function renderGuesses() {
 }
 
 function handleKeyPress(key) {
-    if (attempts >= maxAttempts) return;
+    if (attempts >= maxAttempts || gameLocked) return;
     
     let msg = document.getElementById('gameMessage');
     msg.textContent = '';
@@ -208,6 +265,8 @@ function submitGuess() {
     }
     
     attempts++;
+    attemptsByDay[selectedLetter.day] = attempts;
+    saveState();
     document.getElementById('attemptCount').textContent = attempts;
     
     let msg = document.getElementById('gameMessage');
@@ -216,6 +275,9 @@ function submitGuess() {
         msg.textContent = '🎉 Correct! Letter unlocked!';
         msg.className = 'message success';
         unlockedLetters[selectedLetter.day] = true;
+        solvedDays[selectedLetter.day] = true;
+        gameLocked = true;
+        saveState();
         
         setTimeout(function() {
             closeGame();
@@ -224,9 +286,13 @@ function submitGuess() {
     } else if (attempts >= maxAttempts) {
         msg.textContent = 'The word was: ' + target + '. Try again!';
         msg.className = 'message error';
+        unlockedLetters[selectedLetter.day] = true; // allow viewing letter even if failed
+        gameLocked = true;
+        saveState();
         
         setTimeout(function() {
             closeGame();
+            openLetter(selectedLetter);
         }, 2500);
     }
     
@@ -257,6 +323,7 @@ export function closeLetter() {
 }
 
 calculateCurrentDay();
+loadState();
 renderEnvelopes();
 
 document.addEventListener('keydown', function(e) {
@@ -273,6 +340,20 @@ document.addEventListener('keydown', function(e) {
     }
 });
 
+function toggleHint() {
+    let hintSection = document.getElementById('hintSection');
+    let hintBtn = document.getElementById('hintBtn');
+    
+    if (hintSection.classList.contains('hidden')) {
+        hintSection.classList.remove('hidden');
+        hintBtn.textContent = '💡 Hide Hint';
+    } else {
+        hintSection.classList.add('hidden');
+        hintBtn.textContent = '💡 Show Hint';
+    }
+}
+
 window.closeGame = closeGame
 window.openLetter = openLetter
 window.closeLetter = closeLetter
+window.toggleHint = toggleHint
